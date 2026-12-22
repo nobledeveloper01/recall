@@ -69,6 +69,15 @@ class DailyQueue
     {
       id: item.id,
       prompt: item.prompt,
+      # The answer travels with the card, because the learner has to see it
+      # before grading themselves — reveal, compare, then rate. Withholding it
+      # until after the grade would mean rating a recall you had not checked.
+      #
+      # There is nothing to protect here: the grade is self-reported, so a
+      # learner who wants to look early is only cheating their own schedule.
+      # Retrieval practice assumes an honest participant; an exam would not,
+      # and an exam is a different product.
+      answer: item.answer,
       kind: item.kind,
       choices: item.choices,
       lesson: { id: item.lesson_id, title: item.lesson.title },

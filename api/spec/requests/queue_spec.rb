@@ -153,3 +153,27 @@ RSpec.describe "/api/v1/queue" do
 
   def json = response.parsed_body
 end
+
+# The reveal-then-grade loop only works if the answer is already on the client
+# when the learner presses "show answer".
+RSpec.describe "the answer on a queue card" do
+  let(:organisation) { create(:organisation) }
+  let(:learner) { create(:user, organisation: organisation) }
+  let(:course) { create(:course, organisation: organisation) }
+
+  before { Current.organisation = organisation }
+
+  it "travels with the card, before any grade is recorded" do
+    unit = create(:unit, course: course)
+    lesson = create(:lesson, unit: unit)
+    create(:retrieval_item, lesson: lesson, prompt: "Breach window?", answer: "72 hours")
+    create(:enrolment, organisation: organisation, user: learner, course: course)
+
+    get "/api/v1/queue", headers: auth_headers(learner)
+
+    card = response.parsed_body["fresh"].first
+    expect(card["prompt"]).to eq("Breach window?")
+    expect(card["answer"]).to eq("72 hours")
+    expect(ReviewAttempt.count).to eq(0)
+  end
+end
