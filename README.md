@@ -21,8 +21,7 @@ without anybody filing a report.
 - [What the evidence actually says](#what-the-evidence-actually-says)
 - [The scheduler](#the-scheduler)
 - [The daily queue](#the-daily-queue)
-- [Two things that are deliberately not
-  columns](#two-things-that-are-deliberately-not-columns)
+- [Two things that are deliberately not columns](#two-things-that-are-deliberately-not-columns)
 - [Tenancy](#tenancy)
 - [The API](#the-api)
 - [Running it](#running-it)
