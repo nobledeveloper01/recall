@@ -14,9 +14,8 @@ class User < ApplicationRecord
                              dependent: :nullify, inverse_of: :coach
 
   validates :name, presence: true
-  validates :email, presence: true,
-                    format: { with: URI::MailTo::EMAIL_REGEXP },
-                    uniqueness: { scope: :organisation_id, case_sensitive: false }
+  validates :email, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }
+  unique_within_organisation :email, message: "is already in use here"
   validates :role, inclusion: { in: ROLES }
   validates :password, length: { minimum: MINIMUM_PASSWORD_LENGTH },
                        if: -> { password.present? }

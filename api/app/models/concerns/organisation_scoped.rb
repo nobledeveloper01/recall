@@ -31,6 +31,30 @@ module OrganisationScoped
   end
 
   class_methods do
+    # Uniqueness has to be checked inside the record's OWN organisation, not
+    # inside whichever one the current request happens to belong to.
+    #
+    # Rails' built-in `uniqueness` validator queries through the default scope,
+    # which is wrong here in two ways. An administrator acting on organisation B
+    # while signed in to A would have the check run against A and let a
+    # duplicate through. And with no current organisation at all — seeds, jobs,
+    # the console — the fence raises instead of validating.
+    def unique_within_organisation(attribute, scope: [], message: "has already been taken")
+      validate do
+        value = public_send(attribute)
+        next if value.blank? || organisation_id.nil?
+
+        clash = self.class.unscoped_across_organisations do
+          relation = self.class.where(organisation_id: organisation_id, attribute => value)
+          Array(scope).each { |column| relation = relation.where(column => public_send(column)) }
+          relation = relation.where.not(id: id) if persisted?
+          relation.exists?
+        end
+
+        errors.add(attribute, message) if clash
+      end
+    end
+
     def unscoped_across_organisations
       previous = Thread.current[:recall_allow_cross_organisation]
       Thread.current[:recall_allow_cross_organisation] = true

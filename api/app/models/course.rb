@@ -8,9 +8,8 @@ class Course < ApplicationRecord
   has_many :cohorts, dependent: :destroy
 
   validates :title, presence: true
-  validates :slug, presence: true,
-                   uniqueness: { scope: :organisation_id },
-                   format: { with: /\A[a-z0-9-]+\z/ }
+  validates :slug, presence: true, format: { with: /\A[a-z0-9-]+\z/ }
+  unique_within_organisation :slug
 
   scope :published, -> { where.not(published_at: nil) }
 

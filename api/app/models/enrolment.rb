@@ -6,8 +6,8 @@ class Enrolment < ApplicationRecord
   belongs_to :cohort, optional: true
 
   validates :started_at, presence: true
-  validates :user_id, uniqueness: { scope: :course_id,
-                                    message: "is already enrolled on this course" }
+  unique_within_organisation :user_id, scope: :course_id,
+                             message: "is already enrolled on this course"
   validate :cohort_must_be_for_this_course
 
   scope :completed, -> { where.not(completed_at: nil) }
