@@ -2,7 +2,7 @@
 
 A learning platform that reports what people **still know**, not what they clicked.
 
-Rails 8.1 API, React 19 frontend, PostgreSQL 16, deployed to Azure.
+Rails 8.1 API, React 19 frontend, PostgreSQL 16, run locally.
 Second of three Rails projects. The first is Baseline (GRC); this one reuses its
 conventions — tenant fencing, honest numbers, a tested domain — in a different
 domain so the two do not read as the same project twice.
@@ -100,8 +100,10 @@ does not have yet.
   job that advances schedules. Measured, not assumed.
 - **6 — React frontend.** The review session screen is the product; everything else
   supports it.
-- **7 — Azure.** App Service or Container Apps, Azure Database for PostgreSQL, Blob
-  Storage for lesson media. Deploy documented, live URL in the README.
+- **7 — Azure.** ~~App Service or Container Apps, Azure Database for PostgreSQL,
+  Blob Storage for lesson media.~~ **Dropped on 2026-12-22.** Hosting costs money
+  and proves a different thing from the one this project is arguing. The quick
+  start runs everything locally.
 - **8 — README and decision record**, in the portfolio's house layout.
 
 ## Definition of done
@@ -114,7 +116,6 @@ does not have yet.
   counts rather than a percentage.
 - Tenant isolation is tested, including the cross-tenant read that should raise.
 - rubocop clean, brakeman 0 warnings, frontend typechecks and builds.
-- Deployed to Azure with the URL in the README.
 
 ## Not in scope
 

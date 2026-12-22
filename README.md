@@ -147,7 +147,7 @@ The seeds are re-runnable. That sounds obvious and was not: review attempts are 
 
 ## What the tests cover
 
-73 examples. The ones that earn their place:
+75 examples. The ones that earn their place:
 
 - **The scheduler**, against the published algorithm's own worked numbers, including the ease-ordering detail above.
 - **Retention**, including the self-healing case — somebody who lapses and catches up is retained again without intervention.
@@ -180,9 +180,15 @@ Deliberately out of scope: video hosting, payments, mobile apps, SCORM and xAPI,
 
 ## Status
 
-The API, scheduler, queue, authorisation and front end are built and tested. Azure deployment is the remaining work.
+Built and tested: the domain and its invariant, the scheduler, authentication
+and authorisation, the API, the daily queue, and the front end.
 
-Built with Rails 8.1, Ruby 4.0, PostgreSQL, React 19, Vite 8, TypeScript and Tailwind 4. Ten tables, twelve models, six services, three policies, 73 tests.
+**Not deployed.** Azure hosting was in the original plan and has been dropped.
+The repository is the deliverable, and the quick start above runs the whole
+thing — API, front end and demo data — on a laptop in two commands.
+
+Built with Rails 8.1, Ruby 4.0, PostgreSQL, React 19, Vite 8, TypeScript and
+Tailwind 4. Ten tables, twelve models, six services, three policies, 75 tests.
 
 ## Copyright and licence
 
