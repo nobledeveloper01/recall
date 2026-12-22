@@ -1,6 +1,13 @@
-# Append-only. Never updated and never deleted, so the record of what somebody
-# could recall, and when, survives the schedule moving on. The schedule is the
-# current state; this is the history that state was derived from.
+# Append-only: an attempt is never amended. The record of what somebody could
+# recall, and when, survives the schedule moving on — the schedule is the
+# current state, this is the history that state was derived from, and a history
+# you can edit is not evidence of anything.
+#
+# Deleting is a different question from editing. Erasing an organisation has to
+# remove its attempts with it: under the NDPR this product teaches, a person can
+# ask for their data to be erased, and a row that cannot be deleted would be a
+# defect rather than a safeguard. So this blocks updates and permits destroys,
+# which is also what lets the demo seeds be re-run.
 class ReviewAttempt < ApplicationRecord
   include OrganisationScoped
 
@@ -20,7 +27,13 @@ class ReviewAttempt < ApplicationRecord
 
   scope :since, ->(time) { where(answered_at: time..) }
 
-  def readonly? = persisted?
+  # Not `readonly?`, which Rails also checks on destroy and which therefore made
+  # the whole record undeletable — including by the seeds, which could only ever
+  # run once against an empty database.
+  before_update do
+    raise ActiveRecord::ReadOnlyRecord,
+          "A review attempt records what happened and is never amended"
+  end
 
   private
 

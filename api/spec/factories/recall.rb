@@ -73,4 +73,13 @@ FactoryBot.define do
     sequence(:prompt) { |n| "What is fact #{n}?" }
     answer { "The answer" }
   end
+
+  factory :review_attempt do
+    organisation
+    user
+    retrieval_item
+    grade { 4 }
+    answered_at { Time.current }
+    interval_days_before { 1 }
+  end
 end

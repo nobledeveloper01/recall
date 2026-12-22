@@ -137,3 +137,28 @@ RSpec.describe OrganisationScoped do
     expect(Thread.current[:recall_allow_cross_organisation]).to be_falsey
   end
 end
+
+RSpec.describe ReviewAttempt do
+  let(:organisation) { create(:organisation) }
+  let(:learner) { create(:user, organisation: organisation) }
+
+  before { Current.organisation = organisation }
+
+  def an_attempt
+    lesson = create(:lesson, unit: create(:unit, course: create(:course, organisation: organisation)))
+    create(:review_attempt, organisation: organisation, user: learner,
+                            retrieval_item: create(:retrieval_item, lesson: lesson))
+  end
+
+  it "refuses to be amended after the fact" do
+    attempt = an_attempt
+    expect { attempt.update!(grade: 5) }.to raise_error(ActiveRecord::ReadOnlyRecord)
+    expect(attempt.reload.grade).not_to eq(5)
+  end
+
+  # Erasing an organisation must take its history with it.
+  it "can still be destroyed" do
+    attempt = an_attempt
+    expect { attempt.destroy! }.to change(described_class, :count).by(-1)
+  end
+end
