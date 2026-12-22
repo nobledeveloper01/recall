@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import { CoverageBar } from "../components/Coverage";
+import type { CourseSummary } from "../api/types";
 
 export default function Courses() {
   const client = useQueryClient();
@@ -15,72 +16,91 @@ export default function Courses() {
     },
   });
 
-  if (isLoading) return <p className="muted">Loading courses…</p>;
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        <div className="h-16 animate-pulse rounded-[14px] bg-slate-200/60 dark:bg-white/5" />
+        <div className="h-44 animate-pulse rounded-[14px] bg-slate-200/60 dark:bg-white/5" />
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-5">
       <header>
-        <h1 className="text-2xl font-semibold">Courses</h1>
-        <p className="mt-1 text-sm muted">
+        <h1 className="text-2xl font-semibold tracking-tight">Courses</h1>
+        <p className="mt-1.5 max-w-2xl text-sm leading-relaxed muted">
           Enrolled, completed and retained are three different questions. The
-          third one is answered again every day.
+          third one is answered again every day, and nobody has to file anything
+          for it to change.
         </p>
       </header>
 
-      {data?.courses.map((course) => (
-        <article key={course.id} className="card p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <Link to={`/courses/${course.slug}`}
-                      className="text-lg font-semibold hover:text-brand-600">
-                  {course.title}
-                </Link>
-                {!course.published && (
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-2xs muted dark:bg-slate-800">
-                    Draft
-                  </span>
+      <div className="grid gap-4">
+        {data?.courses.map((course) => (
+          <article key={course.id} className="card p-5 transition-shadow hover:shadow-md">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link to={`/courses/${course.slug}`}
+                        className="text-base font-semibold tracking-tight transition-colors hover:text-brand-600 dark:hover:text-brand-400">
+                    {course.title}
+                  </Link>
+                  {!course.published && <span className="badge-neutral">Draft</span>}
+                </div>
+                {course.summary && (
+                  <p className="mt-1.5 max-w-prose text-sm leading-relaxed muted">{course.summary}</p>
+                )}
+                <p className="mt-2 text-[0.6875rem] muted">
+                  {course.item_count} {course.item_count === 1 ? "question" : "questions"}
+                </p>
+              </div>
+
+              <div className="shrink-0">
+                {course.me?.enrolled ? (
+                  <Standing me={course.me} />
+                ) : (
+                  <button type="button" disabled={enrol.isPending}
+                          onClick={() => enrol.mutate(course.slug)}
+                          className="btn-primary">
+                    {enrol.isPending ? "Enrolling…" : "Enrol"}
+                  </button>
                 )}
               </div>
-              {course.summary && (
-                <p className="mt-1 max-w-prose text-sm leading-relaxed muted">{course.summary}</p>
-              )}
-              <p className="mt-1 text-2xs muted">{course.item_count} questions</p>
             </div>
 
-            {course.me?.enrolled ? (
-              <Standing me={course.me} />
-            ) : (
-              <button
-                type="button"
-                disabled={enrol.isPending}
-                onClick={() => enrol.mutate(course.slug)}
-                className="tap rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
-              >
-                Enrol
-              </button>
-            )}
-          </div>
-
-          <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
-            <CoverageBar coverage={course.coverage} />
-          </div>
-        </article>
-      ))}
+            <div className="mt-5 border-t border-slate-200/70 pt-4 dark:border-white/10">
+              <CoverageBar coverage={course.coverage} />
+            </div>
+          </article>
+        ))}
+      </div>
     </div>
   );
 }
 
-function Standing({ me }: { me: NonNullable<import("../api/types").CourseSummary["me"]> }) {
+function Standing({ me }: { me: NonNullable<CourseSummary["me"]> }) {
   const holding = me.holding_ratio === null ? null : Math.round(me.holding_ratio * 100);
+
+  const state = me.retained
+    ? { label: "You are holding this", cls: "badge-ok" }
+    : me.completed
+      ? { label: "Needs catching up", cls: "badge-warn" }
+      : { label: "In progress", cls: "badge-new" };
 
   return (
     <div className="text-right">
-      <p className="text-sm font-medium">
-        {me.retained ? "You are holding this" : me.completed ? "Needs catching up" : "In progress"}
-      </p>
+      <span className={state.cls}>{state.label}</span>
       {holding !== null && (
-        <p className="text-2xs muted">{holding}% of your cards are current</p>
+        <div className="mt-2 w-32">
+          <div className="meter">
+            <div className={`h-full rounded-full ${
+              me.retained ? "bg-gradient-to-r from-emerald-400 to-emerald-600"
+                          : "bg-gradient-to-r from-amber-400 to-amber-500"}`}
+                 style={{ width: `${holding}%` }} />
+          </div>
+          <p className="mt-1 text-[0.625rem] muted">{holding}% of your cards current</p>
+        </div>
       )}
     </div>
   );
