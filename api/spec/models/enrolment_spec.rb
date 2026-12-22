@@ -46,6 +46,31 @@ RSpec.describe "retention falling on its own" do
       expect(ReviewAttempt.count).to eq(1)
     end
 
+    # The test above proves the calculation is right for a date it is handed.
+    # This one proves the product is: it calls nothing but the defaults, moves
+    # the real clock forward, and watches the number fall with no request
+    # made, no job run and no row written in between.
+    it "falls on its own as the clock moves, with nothing written" do
+      answer(item, grade: 5, on: day_one)
+
+      travel_to(day_one.to_time.change(hour: 12)) do
+        expect(enrolment.reload.retained?).to be(true)
+        expect(CourseCoverage.new(course).retained).to eq(1)
+      end
+
+      attempts = ReviewAttempt.count
+      schedules = ReviewSchedule.order(:id).pluck(:id, :next_due_on, :updated_at)
+
+      travel_to((day_one + 3).to_time.change(hour: 12)) do
+        expect(enrolment.reload.retained?).to be(false)
+        expect(CourseCoverage.new(course).retained).to eq(0)
+      end
+
+      expect(ReviewAttempt.count).to eq(attempts)
+      expect(ReviewSchedule.order(:id).pluck(:id, :next_due_on, :updated_at))
+        .to eq(schedules)
+    end
+
     it "counts them again as soon as they answer the overdue check" do
       answer(item, grade: 5, on: day_one)
       late = day_one + 5
