@@ -1,0 +1,100 @@
+require "rails_helper"
+
+# The point of the product, tested directly: retained is not a badge somebody
+# is awarded. It is a statement about today, and it stops being true on its own
+# when a scheduled check goes unanswered. No job marks it stale. Time does.
+RSpec.describe "retention falling on its own" do
+  let(:organisation) { create(:organisation) }
+  let(:learner) { create(:user, organisation: organisation) }
+  let(:course) { create(:course, organisation: organisation) }
+  let(:lesson) { create(:lesson, unit: create(:unit, course: course)) }
+  let(:day_one) { Date.new(2026, 12, 22) }
+
+  before { Current.organisation = organisation }
+
+  def answer(item, grade:, on:)
+    RecordAnswer.new(user: learner, retrieval_item: item, grade: grade,
+                     on: on, now: on.to_time).call
+  end
+
+  def coverage(on) = CourseCoverage.new(course, on: on)
+
+  context "one learner who finishes the material" do
+    let!(:item) { create(:retrieval_item, lesson: lesson) }
+    let!(:enrolment) do
+      create(:enrolment, organisation: organisation, user: learner, course: course,
+                         completed_at: day_one.to_time)
+    end
+
+    it "counts them as retaining it on the day they answer" do
+      answer(item, grade: 5, on: day_one)
+
+      expect(enrolment.reload.retained?(day_one)).to be(true)
+      expect(coverage(day_one).retained).to eq(1)
+    end
+
+    # The whole argument. Nothing is written between these two assertions.
+    it "stops counting them once the next check goes unanswered" do
+      result = answer(item, grade: 5, on: day_one)
+      due = result.schedule.next_due_on
+      expect(due).to eq(day_one + 1)
+
+      expect(coverage(due).retained).to eq(1)       # due today, still fine
+      expect(coverage(due + 1).retained).to eq(0)   # missed it, gone
+
+      # And it really was only the date that changed.
+      expect(ReviewAttempt.count).to eq(1)
+    end
+
+    it "counts them again as soon as they answer the overdue check" do
+      answer(item, grade: 5, on: day_one)
+      late = day_one + 5
+      expect(coverage(late).retained).to eq(0)
+
+      answer(item, grade: 5, on: late)
+      expect(coverage(late).retained).to eq(1)
+    end
+
+    it "drops them for a wrong answer and takes them back the next day" do
+      answer(item, grade: 5, on: day_one)
+      answer(item, grade: 1, on: day_one + 1)
+      expect(coverage(day_one + 1).retained).to eq(0)
+
+      answer(item, grade: 5, on: day_one + 2)
+      expect(coverage(day_one + 2).retained).to eq(1)
+    end
+  end
+
+  context "the invariant" do
+    it "never reports more retained than completed, or completed than enrolled" do
+      items = create_list(:retrieval_item, 2, lesson: lesson)
+      3.times do |i|
+        person = create(:user, organisation: organisation)
+        create(:enrolment, organisation: organisation, user: person, course: course,
+                           completed_at: i < 2 ? day_one.to_time : nil)
+        next unless i.zero?
+
+        items.each do |item|
+          RecordAnswer.new(user: person, retrieval_item: item, grade: 5,
+                           on: day_one, now: day_one.to_time).call
+        end
+      end
+
+      c = coverage(day_one)
+      expect(c.enrolled).to eq(3)
+      expect(c.completed).to eq(2)
+      expect(c.retained).to eq(1)
+      expect(c.enrolled).to be >= c.completed
+      expect(c.completed).to be >= c.retained
+    end
+
+    it "does not count somebody who finished but was never checked on anything" do
+      create(:retrieval_item, lesson: lesson)
+      create(:enrolment, organisation: organisation, user: learner, course: course,
+                         completed_at: day_one.to_time)
+
+      expect(coverage(day_one).completed).to eq(1)
+      expect(coverage(day_one).retained).to eq(0)
+    end
+  end
+end
