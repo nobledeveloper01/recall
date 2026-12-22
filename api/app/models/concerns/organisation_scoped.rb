@@ -66,7 +66,17 @@ module OrganisationScoped
 
   private
 
+  # Stops a request writing into somebody else's organisation even when the
+  # foreign id is supplied explicitly.
+  #
+  # It respects the same escape hatch as the read fence. Opening
+  # `unscoped_across_organisations` is a statement that this code is meant to
+  # work across organisations — seeds, an administrator provisioning a new
+  # client, a reporting job — and a gate that let the reads through but not the
+  # writes would just push that work into raw SQL, where nothing is checked
+  # at all.
   def organisation_must_match_current_request
+    return if Thread.current[:recall_allow_cross_organisation]
     return if Current.organisation_id.nil?
     return if organisation_id == Current.organisation_id
 

@@ -98,3 +98,42 @@ RSpec.describe "retention falling on its own" do
     end
   end
 end
+
+# The fence, both halves of it.
+RSpec.describe OrganisationScoped do
+  let(:mine) { create(:organisation) }
+  let(:theirs) { create(:organisation) }
+
+  it "refuses to read without an organisation in scope" do
+    Current.reset
+    expect { Course.count }.to raise_error(OrganisationScoped::MissingOrganisationError)
+  end
+
+  it "refuses to write into another organisation during a normal request" do
+    other_course = create(:course, organisation: theirs)
+    Current.organisation = mine
+
+    stray = Course.new(organisation: theirs, title: "T", slug: "t")
+    expect(stray).not_to be_valid
+    expect(stray.errors.full_messages.join).to match(/does not belong to the current/)
+    expect(other_course.organisation_id).to eq(theirs.id)
+  end
+
+  it "allows it when the hatch is deliberately open" do
+    Current.organisation = mine
+    expect {
+      Course.unscoped_across_organisations do
+        Course.create!(organisation: theirs, title: "T", slug: "t")
+      end
+    }.to change { Course.unscoped_across_organisations { Course.count } }.by(1)
+  end
+
+  it "closes the hatch again afterwards, even if the block raises" do
+    Current.organisation = mine
+    expect {
+      Course.unscoped_across_organisations { raise "boom" }
+    }.to raise_error("boom")
+
+    expect(Thread.current[:recall_allow_cross_organisation]).to be_falsey
+  end
+end

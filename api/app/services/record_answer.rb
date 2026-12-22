@@ -39,7 +39,30 @@ class RecordAnswer
       )
       schedule.save!
 
+      mark_course_complete_if_finished
+
       Result.new(attempt: attempt, schedule: schedule, outcome: outcome)
     end
+  end
+
+  private
+
+  # "Completed" means first exposure to every question on the course: the
+  # learner has been through the material. It is set here rather than by the
+  # learner pressing a button, because a self-declared completion is a claim
+  # and this is meant to be a record of what happened.
+  #
+  # Note what it is not. Completing a course says nothing about whether any of
+  # it stuck, which is exactly why the two numbers are kept apart.
+  def mark_course_complete_if_finished
+    course = @item.lesson.unit.course
+    enrolment = Enrolment.find_by(user: @user, course: course)
+    return if enrolment.nil? || enrolment.completed?
+
+    total = RetrievalItem.joins(lesson: :unit).where(units: { course_id: course.id }).count
+    return if total.zero?
+
+    seen = ReviewSchedule.where(user: @user).for_course(course).count
+    enrolment.update!(completed_at: @now) if seen >= total
   end
 end

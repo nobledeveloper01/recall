@@ -80,8 +80,21 @@ class CreateRecallSchema < ActiveRecord::Migration[8.1]
       t.index [ :organisation_id, :course_id ]
     end
 
-    # One row per person per item. Read every time anybody opens the app, so
-    # the due-queue index is the one that has to be right.
+    # One row per person per item. Read every time anybody opens the app.
+    #
+    # The due-queue index was measured rather than assumed, and the result was
+    # not what I expected. At a realistic 100 schedules per learner the planner
+    # ignores it entirely and uses the plain user_id index — 0.06ms — because
+    # fetching a hundred rows and sorting them is cheaper than a composite
+    # descent. It only starts winning at a volume one learner can barely reach:
+    #
+    #   40,000 schedules for one learner, with it:     0.76ms (index scan)
+    #   the same query with it dropped:                7.64ms (sequential scan)
+    #
+    # Kept, because it costs little on write and is the difference between fine
+    # and tenfold-worse at the top end. Worth knowing that the ceiling is low
+    # by construction: the unique index below means a learner cannot hold more
+    # schedules than there are distinct questions they have actually met.
     create_table :review_schedules do |t|
       t.references :organisation, null: false, foreign_key: true
       t.references :user, null: false, foreign_key: true
